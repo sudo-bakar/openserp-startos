@@ -21,8 +21,9 @@ adapter built from `mcp/`.
 - **headless-shell** — re-pin the `HEADLESS_SHELL` digest beside it to the
   current `stable` build on every bump, read from
   `docker buildx imagetools inspect chromedp/headless-shell:stable`.
-  Chromium's trusted roots are compiled in: version 156.0.8078.48 still trusts
-  emSign ECC Root CA - G3, regardless of the image's build date. Keep the root
+  Chromium's trusted roots are compiled in: a pinned build has not been
+  verified to reject emSign ECC Root CA - G3, regardless of the image's build
+  date. Keep the root
   `Dockerfile`'s explicit NSS distrust record until the browser itself is
   verified to reject G3. `assets/emsign-ecc-root-ca-g3.pem` is that public
   certificate, SHA-256

@@ -39,7 +39,7 @@ you have.
 
    ```bash
    curl -u admin:<your-password> \
-     "<address>/duckduckgo/search?text=StartOS&limit=5"
+     "<address>/duck/search?text=StartOS&limit=5"
    ```
 
 Endpoints worth knowing:
@@ -55,8 +55,9 @@ Endpoints worth knowing:
 ### Connecting an AI assistant
 
 The **MCP** interface is a Model Context Protocol endpoint. Point any MCP client
-at that address and it gains search and extraction as tools, named `search`,
-`mega_search`, and `extract`.
+at that address and it gains search and image search, multi-engine
+`mega_search`, page extraction (including PDFs and batch extraction), plus
+engine and usage listings, as tools.
 
 Your client has to send the same username and password. Most accept either a
 custom `Authorization` header or credentials in the URL
@@ -65,14 +66,15 @@ neither cannot use this endpoint.
 
 **Another service on this same server does not need the password.** Services
 talk to each other over an internal address that never leaves the machine, and
-that address is not behind the gate. Only addresses reachable from outside the
-server ask for credentials.
+that address is not behind the gate. Every other address, the bridge address
+included, asks for credentials.
 
 ### If you lose the password
 
 Run **Actions → Set API Password** again. The form shows the current password,
-so it doubles as a way to look it up, and saving a new one takes effect
-immediately. Anything still using the old password will start getting rejected.
+so it doubles as a way to look it up, and saving a new one takes effect within
+a minute or so. Anything still using the old password will then start getting
+rejected.
 
 ### Searches that fail on a healthy service
 

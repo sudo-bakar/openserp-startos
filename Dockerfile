@@ -7,7 +7,7 @@ FROM ${HEADLESS_SHELL}
 WORKDIR /usr/src/app
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends wget ca-certificates libnss3-tools \
+ && apt-get install -y --no-install-recommends wget ca-certificates libnss3-tools mupdf-tools tini \
  && rm -rf /var/lib/apt/lists/* \
  && ! grep -q MIICTjCCAdOgAwIBAgIKPPYHqWhwDtqLhDAKBggqhkjOPQQDAzBr /etc/ssl/certs/ca-certificates.crt \
  && useradd --create-home --uid 1001 --shell /bin/bash chrome \
@@ -27,4 +27,4 @@ RUN mkdir -p "$HOME/.pki/nssdb" \
       -t 'p,,' -a -i /usr/local/share/openserp/emsign-ecc-root-ca-g3.pem \
  && certutil -L -d "sql:$HOME/.pki/nssdb" | grep -Eq '[[:space:]]p,,[[:space:]]*$'
 
-ENTRYPOINT ["openserp"]
+ENTRYPOINT ["/usr/bin/tini", "-s", "--", "openserp"]

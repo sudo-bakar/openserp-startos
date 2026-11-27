@@ -5,9 +5,9 @@ import { apiPort, apiUsername, mcpHostId, mcpPort } from './utils'
 
 export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // OpenSERP itself has no authentication, so the OS reverse proxy supplies it.
-  // The gate covers both proxy legs (the plaintext and TLS addresses). Sibling
-  // services need no credential: they dial the container's bridge address
-  // directly, a path the proxy never sits on.
+  // The gate covers both proxy legs (the bridge and TLS addresses). Sibling
+  // services need no credential: they dial the container's own address on the
+  // internal network, a path the proxy never sits on.
   const password = await storeJson.read((s) => s?.apiPassword).const(effects)
   const proxy = password
     ? {

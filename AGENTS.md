@@ -34,6 +34,6 @@ verified, tried, and decided belongs in the commit message and the PR body.
 
 ## This repo
 
-- **Keep `runAsInit` on the `openserp` daemon** — OpenSERP does not reap the Chromium processes it spawns.
-- **Leave the plaintext bridge address ungated** — it is how a sibling service reaches OpenSERP without a credential.
+- **Keep `runAsInit` on the `openserp` daemon** — the image's `tini` reaps Chromium's orphans (upstream 0.8.19+); `runAsInit` is the kernel-level backstop.
+- **Keep sibling access unauthenticated** — both proxy legs carry the gate, the bridge address included; a sibling reaches the container's own address on the internal network, which the proxy never sits on.
 - **Regenerate `mcp/package-lock.json` when changing the `mcp` image's dependencies** — it pins that image's whole graph.

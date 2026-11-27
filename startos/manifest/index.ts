@@ -18,9 +18,9 @@ export const manifest = setupManifest({
       source: {
         dockerBuild: {
           buildArgs: {
-            OPENSERP: 'karust/openserp:0.8.14',
+            OPENSERP: 'karust/openserp:0.8.22',
             HEADLESS_SHELL:
-              'chromedp/headless-shell:stable@sha256:3da74b0945e4f80f00f0310bcda9f76cee283539ebd200a053a7bebf3de89423',
+              'chromedp/headless-shell:stable@sha256:381353d3530ab9d579d2fe8b9c0f4519c995617f5a71daf6bb649e2d12005bd9',
           },
         },
       },

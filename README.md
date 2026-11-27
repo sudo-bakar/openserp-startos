@@ -55,16 +55,19 @@ Two images, both built by this repository.
 The `openserp` image is upstream's final stage rebuilt: the Go server and
 `config.yaml` copied from `karust/openserp`, on a digest-pinned
 `chromedp/headless-shell` with Debian's `ca-certificates` for the server's own
-HTTPS requests. Chromium 156 still embeds emSign ECC Root CA - G3, so the
-image explicitly distrusts that certificate in the `chrome` user's NSS database
-at `/home/chrome/.pki/nssdb`. The checked-in certificate is a deny record, not
-a trust anchor. The rebuild is temporary: return to upstream's `karust/openserp`
-only after both its browser and system trust stores reject G3; an image's build
-date alone does not establish that. It runs as the unprivileged `chrome` user.
-The server is launched with `runAsInit` so it becomes PID 1 of its own namespace: OpenSERP
-does not reap the browser processes it spawns, and this makes the kernel do it
-when the server exits — the cleanup upstream gets from Compose's `init: true`. Shutdown is given 45
-seconds, because a search in flight can take 30 to drain.
+HTTPS requests, plus `mutool` (MuPDF) for PDF extraction and `tini` for
+process reaping, matching upstream's image. The pinned Chromium build has not
+been verified to reject emSign ECC Root CA - G3, so the image explicitly
+distrusts that certificate in the `chrome` user's NSS database at
+`/home/chrome/.pki/nssdb`.
+The checked-in certificate is a deny record, not a trust anchor. The rebuild
+is temporary: return to upstream's `karust/openserp` only after both its browser
+and system trust stores reject G3; an image's build date alone does not
+establish that. It runs as the unprivileged `chrome` user. The server runs
+under the image's `tini`, which reaps the Chromium processes it spawns, and
+`runAsInit` keeps the kernel as a second line of
+cleanup. Shutdown is given 45 seconds, because a search in flight can take 30
+to drain.
 
 The `mcp` image pins Node, `@openserp/mcp`, and the full dependency graph in
 `mcp/package-lock.json`. It runs as the base image's `node` user. Both
@@ -77,6 +80,7 @@ The wrapper fixes the server's settings rather than exposing them:
 - request-supplied proxy URLs are refused;
 - browser concurrency is capped at two processes;
 - leakless browser cleanup is on;
+- logs go to stderr only, with no `logs.txt` file;
 - CORS is off, since nothing here is a browser application.
 
 ## Volume and Data Layout
@@ -106,7 +110,7 @@ the addresses ungated, which is why the critical task keeps the service stopped
 until one is set.
 
 Everything OpenSERP itself reads is delivered as an environment variable at
-launch, and the image's own `config.yml` is left as shipped — there is no
+launch, and the image's own `config.yaml` is left as shipped — there is no
 application configuration on disk to inspect or correct.
 
 ## Dependencies
@@ -135,12 +139,11 @@ answers `401` with `WWW-Authenticate: Basic realm="OpenSERP"` until the caller
 presents the username `admin` and the stored password. Nothing inside the
 container changes — the gate is entirely at the edge.
 
-The gate covers both proxy legs of each binding — the plaintext address as
-well as the TLS one — so every address a person can reach (LAN, mDNS, private
-and public domains) demands the credential. **A sibling service still needs no
-credential:** it resolves this package's host and internal port — `openserp` /
-`mcp` / `3333` for the adapter — and dials the container's bridge address
-directly, a path the reverse proxy never sits on. That is deliberate:
+The gate covers both proxy legs of each binding — the bridge address as well
+as the TLS one — so every address a person can reach (LAN, mDNS, private and
+public domains) demands the credential. **A sibling service still needs no
+credential:** it dials the container's own address on the internal network, a
+path the reverse proxy never sits on. That is deliberate:
 service-to-service traffic never leaves the box. The external port is assigned
 by StartOS and must not be hard-coded.
 
@@ -168,7 +171,7 @@ One action, used once for setup and thereafter for rotation.
   whenever the password should be rotated or has been lost.
 - **What it changes** — `apiPassword` in `store.json`, and through it the
   credential the OS reverse proxy enforces. Nothing inside the container.
-- **Cost** — seconds, with no restart: the interfaces re-arm reactively.
+- **Cost** — about a minute, with no restart: the interfaces re-arm reactively.
 - **Repeat safety** — safe to repeat; each run replaces the credential, and
   every client still using the old one starts getting `401`. When a password is
   already stored, the action warns of this and asks for confirmation; the first
@@ -219,7 +222,7 @@ instance is immediately equivalent to a fresh one.
    at all; this package gates both addresses with HTTP basic at the OS reverse
    proxy. Every client therefore needs the credential, including MCP clients,
    which must be able to send an `Authorization` header or accept it in the URL.
-   A sibling service on this server reaches the bridge address and is exempt.
+   A sibling service on this server dials the container directly and is exempt.
 2. **No proxy pool, no 2Captcha, no engine tuning.** Upstream supports all
    three; this package ships fixed settings and exposes no action to change
    them.
@@ -255,6 +258,7 @@ startos_managed_env_vars:
   - OPENSERP_APP_MAX_PROCESSES
   - OPENSERP_APP_LEAKLESS
   - OPENSERP_APP_LOG_FORMAT
+  - OPENSERP_APP_SAVE_LOG
   - OPENSERP_BACKEND
   - OPENSERP_BASE_URL
   - OPENSERP_TIMEOUT_MS
