@@ -5,10 +5,11 @@ import { apiPort, apiUsername, mcpHostId, mcpPort } from './utils'
 
 export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // OpenSERP itself has no authentication, so the OS reverse proxy supplies it.
-  // Only the TLS addresses carry the gate; the plaintext bridge address stays
-  // open, which is what a sibling service resolves.
+  // The gate covers both proxy legs (the plaintext and TLS addresses). Sibling
+  // services need no credential: they dial the container's bridge address
+  // directly, a path the proxy never sits on.
   const password = await storeJson.read((s) => s?.apiPassword).const(effects)
-  const addSsl = password
+  const proxy = password
     ? {
         auth: {
           type: 'basic' as const,
@@ -22,7 +23,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const apiOrigin = await apiHost.bindPort(apiPort, {
     protocol: 'http',
     preferredExternalPort: apiPort,
-    addSsl,
+    proxy,
   })
   const api = sdk.createInterface(effects, {
     name: i18n('API'),
@@ -42,7 +43,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const mcpOrigin = await mcpHost.bindPort(mcpPort, {
     protocol: 'http',
     preferredExternalPort: mcpPort,
-    addSsl,
+    proxy,
   })
   const mcp = sdk.createInterface(effects, {
     name: i18n('MCP'),

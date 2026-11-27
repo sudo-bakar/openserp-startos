@@ -129,18 +129,20 @@ their base URL. The MCP interface opens at `/mcp`, which is also the path an
 agent connects to.
 
 **OpenSERP has no authentication of its own**, so this package has StartOS
-supply it. Both bindings carry `addSsl.auth`, an HTTP basic gate the OS reverse
-proxy enforces before a request reaches the container: every address answers
-`401` with `WWW-Authenticate: Basic realm="OpenSERP"` until the caller presents
-the username `admin` and the stored password. Nothing inside the container
-changes — the gate is entirely at the edge.
+supply it. Both bindings carry `proxy.auth`, an HTTP basic gate the OS reverse
+proxy enforces before a request reaches the container: every proxied address
+answers `401` with `WWW-Authenticate: Basic realm="OpenSERP"` until the caller
+presents the username `admin` and the stored password. Nothing inside the
+container changes — the gate is entirely at the edge.
 
-The gate rides on the TLS variant, which is every address a person can reach:
-LAN, mDNS, private and public domains. The plaintext binding is bridge and
-loopback only, and stays open, so **a sibling service resolving this package's
-host and internal port — `openserp` / `mcp` / `3333` for the adapter — needs no
-credential.** That is deliberate: service-to-service traffic never leaves the
-box. The external port is assigned by StartOS and must not be hard-coded.
+The gate covers both proxy legs of each binding — the plaintext address as
+well as the TLS one — so every address a person can reach (LAN, mDNS, private
+and public domains) demands the credential. **A sibling service still needs no
+credential:** it resolves this package's host and internal port — `openserp` /
+`mcp` / `3333` for the adapter — and dials the container's bridge address
+directly, a path the reverse proxy never sits on. That is deliberate:
+service-to-service traffic never leaves the box. The external port is assigned
+by StartOS and must not be hard-coded.
 
 What the gate does not cover: web content returned by a search is still
 untrusted input for whatever agent consumes it.
