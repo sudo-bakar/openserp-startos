@@ -28,8 +28,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
           '-p',
           String(apiPort),
         ]),
-        // OpenSERP does not reap the Chromium processes it spawns; as PID 1 of
-        // its own namespace the kernel does it when the server exits.
+        // The image's tini reaps the Chromium processes OpenSERP spawns
+        // (upstream 0.8.19+); runAsInit keeps the kernel as a backstop when
+        // the server exits.
         runAsInit: true,
         // OpenSERP can spend up to 30 seconds draining active requests.
         sigtermTimeout: 45_000,
@@ -43,6 +44,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
           OPENSERP_APP_MAX_PROCESSES: '2',
           OPENSERP_APP_LEAKLESS: 'true',
           OPENSERP_APP_LOG_FORMAT: 'text',
+          OPENSERP_APP_SAVE_LOG: 'false',
         },
       },
       ready: {

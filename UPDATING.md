@@ -21,14 +21,18 @@ adapter built from `mcp/`.
 - **headless-shell** — re-pin the `HEADLESS_SHELL` digest beside it to the
   current `stable` build on every bump, read from
   `docker buildx imagetools inspect chromedp/headless-shell:stable`.
-  Chromium's trusted roots are compiled in: version 156.0.8078.48 still trusts
-  emSign ECC Root CA - G3, regardless of the image's build date. Keep the root
-  `Dockerfile`'s explicit NSS distrust record until the browser itself is
-  verified to reject G3. `assets/emsign-ecc-root-ca-g3.pem` is that public
-  certificate, SHA-256
-  `86a1ecba089c4a8d3bbe2734c612ba341d813e043cf9e8a862cd5c57a36bbe6b`,
-  from Chromium's tagged `net/data/ssl/chrome_root_store/root_store.certs`.
-  Never import it as trusted: the SSL trust flag must remain `p` (prohibited).
+  Chromium's trusted roots are compiled in. For the pinned Chromium, check its
+  `net/data/ssl/chrome_root_store/root_store.textproto` for a `trust_anchors`
+  entry with
+  `sha256_hex: "86a1ecba089c4a8d3bbe2734c612ba341d813e043cf9e8a862cd5c57a36bbe6b"`
+  (emSign ECC Root CA - G3) — it must be absent — and keep the Dockerfile's
+  `ca-certificates` guard, which asserts the installed bundle excludes the same
+  certificate. The explicit NSS distrust record stays until upstream's image
+  is fixed and the rebuild is removed (issue #7).
+  `assets/emsign-ecc-root-ca-g3.pem` is that public certificate,
+  from Chromium's tagged
+  `net/data/ssl/chrome_root_store/root_store.certs`. Never import it as
+  trusted: the SSL trust flag must remain `p` (prohibited).
 
 - **@openserp/mcp** ([openserpapi/mcp](https://github.com/openserpapi/mcp)) —
   the adapter is pinned in `mcp/package.json`, its graph in
@@ -49,7 +53,8 @@ adapter built from `mcp/`.
 
 ## Bumping the MCP adapter
 
-1. Confirm the release supports amd64 and arm64.
+1. Confirm the Node base in `mcp/Dockerfile` supports amd64 and arm64; the
+   adapter itself is pure JavaScript and carries no architecture metadata.
 2. Regenerate the lock in `mcp/` with
    `npm install --package-lock-only --ignore-scripts`, read the dependency diff,
    and run `npm audit --omit=dev`.
