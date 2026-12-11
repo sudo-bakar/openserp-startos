@@ -5,24 +5,26 @@ import { apiPort, apiUsername, mcpHostId, mcpPort } from './utils'
 
 export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // OpenSERP itself has no authentication, so the OS reverse proxy supplies it.
-  // Only the TLS addresses carry the gate; the plaintext bridge address stays
-  // open, which is what a sibling service resolves.
+  // The gate covers both proxy legs (the bridge and TLS addresses), so a
+  // sibling that resolves the supported bridge address sends the same
+  // credential. The container address is still reachable ungated from the
+  // shared bridge; that is a platform limitation, not an integration path.
   const password = await storeJson.read((s) => s?.apiPassword).const(effects)
-  const addSsl = password
-    ? {
-        auth: {
-          type: 'basic' as const,
-          credentials: [{ username: apiUsername, password }],
-          realm: 'OpenSERP',
-        },
-      }
-    : undefined
+  // An empty credential list admits nobody: with no password stored, every
+  // address answers 401 instead of the binding silently losing its gate.
+  const proxy = {
+    auth: {
+      type: 'basic' as const,
+      credentials: password ? [{ username: apiUsername, password }] : [],
+      realm: 'OpenSERP',
+    },
+  }
 
   const apiHost = sdk.MultiHost.of(effects, 'api')
   const apiOrigin = await apiHost.bindPort(apiPort, {
     protocol: 'http',
     preferredExternalPort: apiPort,
-    addSsl,
+    proxy,
   })
   const api = sdk.createInterface(effects, {
     name: i18n('API'),
@@ -42,7 +44,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const mcpOrigin = await mcpHost.bindPort(mcpPort, {
     protocol: 'http',
     preferredExternalPort: mcpPort,
-    addSsl,
+    proxy,
   })
   const mcp = sdk.createInterface(effects, {
     name: i18n('MCP'),
